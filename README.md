@@ -69,6 +69,3 @@ docker run -d -p 3002:3002 -e ADMIN_PASS=你的后台密码 word-duel
 
 本项目代码以 [MIT License](LICENSE) 开源。词库数据来自 ECDICT，其许可证见 `server/ECDICT-LICENSE.txt`。
 
----
-
-*这个 APP 由 Muse AI 和 ZJH 开发（你的一辈子😂）*
