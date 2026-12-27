@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>单词对决 · 后台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#141c28;--sub:rgba(20,28,40,.58);--green:#1db954;--red:#ff3b30;--amber:#ff9500;--stroke:rgba(255,255,255,.72);--shadow:0 18px 44px rgba(70,100,140,.18),inset 0 1px 0 rgba(255,255,255,.85)}
+body{min-height:100dvh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:linear-gradient(155deg,#cfe2f2,#e8eef4 40%,#f4ece1 75%,#e9e2ef);padding:22px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:30px;letter-spacing:4px;text-align:center}
+.sub{text-align:center;color:var(--sub);font-size:13.5px;margin-top:-8px}
+.glass{background:rgba(255,255,255,.45);border:1px solid var(--stroke);border-radius:26px;padding:18px;backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--shadow)}
+#loginBox{max-width:400px;margin:8vh auto 0;text-align:center}
+#loginBox p{color:var(--sub);font-size:14px;margin:8px 0 16px}
+#pass{width:100%;padding:15px;font-size:17px;text-align:center;border-radius:999px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.6);outline:none;color:var(--ink)}
+#pass:focus{border-color:#0a84ff}
+.btn{width:100%;padding:15px;border:none;border-radius:999px;font-size:17px;font-weight:800;cursor:pointer;background:linear-gradient(180deg,#2b3648,#141c28);color:#fff;box-shadow:0 14px 30px rgba(20,28,40,.3)}
+.btn:active{transform:scale(.98)}
+#loginErr{color:#d92d20;font-weight:700;font-size:14px;min-height:20px;margin-top:10px}
+.sumRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sum{text-align:center;padding:15px 6px}
+.sum .n{font-size:27px;font-weight:900}
+.sum .k{font-size:12.5px;color:var(--sub);margin-top:3px;font-weight:700}
+.toolbar{display:flex;gap:10px}
+.toolbar .btn{flex:1}
+.btnSub{background:rgba(255,255,255,.6);color:var(--ink);border:1px solid var(--stroke);box-shadow:var(--shadow)}
+.dev{padding:16px 18px}
+.devTop{display:flex;align-items:center;gap:13px}
+.mono{flex:none;width:52px;height:52px;border-radius:50%;background:linear-gradient(160deg,#fff,#d2deec);border:1.5px solid #fff;color:#33506e;font-size:23px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(70,100,140,.25)}
+.devName{font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.devModel{color:var(--sub);font-size:13px;margin-top:2px;word-break:break-all}
+.record{margin-left:auto;text-align:right;flex:none}
+.record .wl{font-size:19px;font-weight:900}
+.record .wl .w{color:var(--green)}.record .wl .l{color:var(--red)}
+.record .rate{font-size:12.5px;color:var(--sub);margin-top:2px;font-weight:700}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;margin-top:13px;font-size:13.5px}
+.meta div{color:var(--sub)}.meta b{color:var(--ink);font-weight:750}
+.logBtn{margin-top:12px;padding:8px 16px;border-radius:999px;border:1px solid var(--stroke);background:rgba(255,255,255,.55);font-size:13px;font-weight:800;cursor:pointer;color:var(--ink)}
+.openLog{display:none;margin-top:10px;font-size:13px;color:var(--sub);line-height:1.9;max-height:180px;overflow-y:auto}
+.openLog.on{display:block}
+.empty{text-align:center;color:var(--sub);padding:34px 10px;font-size:15px}
+@media(max-width:560px){.sumRow{grid-template-columns:repeat(2,minmax(0,1fr))}.meta{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap" id="loginWrap">
+  <div class="glass" id="loginBox">
+    <h1>单词对决后台</h1>
+    <p>输入后台密码查看设备与战绩</p>
+    <input id="pass" type="password" placeholder="后台密码" autocomplete="current-password">
+    <div style="height:12px"></div>
+    <button class="btn" id="loginBtn">进入后台</button>
+    <div id="loginErr"></div>
+  </div>
+</div>
+
+<div class="wrap" id="mainWrap" style="display:none">
+  <h1>单词对决 · 后台</h1>
+  <div class="sub" id="updatedAt"></div>
+  <div class="sumRow">
+    <div class="glass sum"><div class="n" id="sumDevices">0</div><div class="k">设备总数</div></div>
+    <div class="glass sum"><div class="n" id="sumOpens">0</div><div class="k">累计打开</div></div>
+    <div class="glass sum"><div class="n" id="sumMatches">0</div><div class="k">真人对局</div></div>
+    <div class="glass sum"><div class="n" id="sumToday">0</div><div class="k">今日打开</div></div>
+  </div>
+  <div class="toolbar">
+    <button class="btn" id="exportBtn">🖼 导出战绩图片</button>
+    <button class="btn btnSub" id="refreshBtn">刷新</button>
+  </div>
+  <div id="deviceList"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let devices = [];
+const fmt = ts => {
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+};
+const esc = s => String(s || '').replace(/[<>&"']/g, '');
+
+async function load(pass) {
+  const r = await fetch('/api/admin/stats?pass=' + encodeURIComponent(pass));
+  if (!r.ok) throw new Error('密码不对');
+  const j = await r.json();
+  devices = j.devices;
+  sessionStorage.setItem('wd_admin_pass', pass);
+  $('loginWrap').style.display = 'none';
+  $('mainWrap').style.display = 'flex';
+  render();
+}
+function render() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  $('sumDevices').textContent = devices.length;
+  $('sumOpens').textContent = devices.reduce((a, d) => a + (d.opens || 0), 0);
+  $('sumMatches').textContent = Math.round(devices.reduce((a, d) => a + (d.wins || 0) + (d.losses || 0) + (d.draws || 0), 0) / 2);
+  $('sumToday').textContent = devices.reduce((a, d) => a + (d.openLog || []).filter(t => t >= today.getTime()).length, 0);
+  $('updatedAt').textContent = '更新于 ' + fmt(Date.now()) + ' · 战绩只统计真人对战';
+  const box = $('deviceList'); box.innerHTML = '';
+  if (!devices.length) { box.innerHTML = '<div class="glass empty">还没有设备记录，打开一次 App 后这里就会出现</div>'; return; }
+  devices.forEach(d => {
+    const total = (d.wins || 0) + (d.losses || 0);
+    const rate = total ? Math.round(d.wins / total * 100) + '% 胜率' : '暂无真人对局';
+    const el = document.createElement('div');
+    el.className = 'glass dev';
+    el.innerHTML =
+      '<div class="devTop"><span class="mono">' + esc((d.name || '?')[0]) + '</span>' +
+      '<div style="min-width:0"><div class="devName">' + esc(d.name || '未填昵称') + '</div>' +
+      '<div class="devModel">📱 ' + esc(d.model || '未知型号') + '</div></div>' +
+      '<div class="record"><div class="wl"><span class="w">赢 ' + (d.wins || 0) + '</span> · <span class="l">输 ' + (d.losses || 0) + '</span></div>' +
+      '<div class="rate">' + rate + (d.draws ? ' · 平 ' + d.draws : '') + '</div></div></div>' +
+      '<div class="meta">' +
+      '<div>地区：<b>' + esc(d.region || '未知') + '</b></div>' +
+      '<div>打开次数：<b>' + (d.opens || 0) + ' 次</b></div>' +
+      '<div>首次打开：<b>' + fmt(d.firstSeen) + '</b></div>' +
+      '<div>最近打开：<b>' + fmt(d.lastSeen) + '</b></div>' +
+      '</div>' +
+      '<button class="logBtn">查看打开记录（' + (d.openLog || []).length + '）</button>' +
+      '<div class="openLog">' + (d.openLog || []).slice().reverse().map(t => '· ' + fmt(t)).join('<br>') + '</div>';
+    el.querySelector('.logBtn').onclick = () => el.querySelector('.openLog').classList.toggle('on');
+    box.appendChild(el);
+  });
+}
+$('loginBtn').onclick = async () => {
+  $('loginErr').textContent = '';
+  try { await load($('pass').value.trim()); }
+  catch (e) { $('loginErr').textContent = '密码不对，再试一次'; }
+};
+$('pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+$('refreshBtn').onclick = () => load(sessionStorage.getItem('wd_admin_pass') || '').catch(() => {});
+const saved = sessionStorage.getItem('wd_admin_pass');
+if (saved) load(saved).catch(() => {});
+
+// 导出战绩图片（Canvas 绘制 PNG）
+$('exportBtn').onclick = () => {
+  const W = 1080, rowH = 148, headH = 300;
+  const H = headH + Math.max(1, devices.length) * rowH + 90;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#cfe2f2'); g.addColorStop(.5, '#eef1f4'); g.addColorStop(1, '#f4ece1');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // 图标：白环+橙圆
+  x.fillStyle = '#121824';
+  x.beginPath(); x.roundRect(70, 60, 130, 130, 34); x.fill();
+  x.strokeStyle = '#fff'; x.lineWidth = 13;
+  x.beginPath(); x.arc(122, 125, 38, .6, 5.6); x.stroke();
+  x.fillStyle = '#ff9500'; x.beginPath(); x.arc(162, 140, 24, 0, 7); x.fill();
+  x.fillStyle = '#141c28'; x.font = '900 62px "PingFang SC","Microsoft YaHei",sans-serif';
+  x.fillText('单词对决 · 战绩', 235, 128);
+  x.font = '600 30px "PingFang SC","Microsoft YaHei",sans-serif'; x.fillStyle = 'rgba(20,28,40,.6)';
+  x.fillText('导出于 ' + fmt(Date.now()) + ' · 共 ' + devices.length + ' 台设备 · 只统计真人对战', 238, 178);
+  let y = headH - 40;
+  if (!devices.length) {
+    x.font = '700 34px sans-serif'; x.fillStyle = '#141c28';
+    x.fillText('暂无设备记录', 70, y + 60);
+  }
+  devices.forEach((d, i) => {
+    const top = y + i * rowH;
+    x.fillStyle = 'rgba(255,255,255,.62)';
+    x.beginPath(); x.roundRect(56, top, W - 112, rowH - 22, 30); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = '#141c28'; x.font = '900 40px "PingFang SC","Microsoft YaHei",sans-serif';
+    x.fillText((d.name || '未填昵称'), 92, top + 56);
+    x.font = '600 27px "PingFang SC","Microsoft YaHei",sans-serif'; x.fillStyle = 'rgba(20,28,40,.62)';
+    x.fillText((d.model || '未知型号') + ' · ' + (d.region || '未知地区') + ' · 打开 ' + (d.opens || 0) + ' 次', 92, top + 100);
+    const total = (d.wins || 0) + (d.losses || 0);
+    const rate = total ? Math.round(d.wins / total * 100) + '%' : '—';
+    x.textAlign = 'right';
+    x.font = '900 44px "PingFang SC","Microsoft YaHei",sans-serif';
+    x.fillStyle = '#1db954'; const wTxt = '赢 ' + (d.wins || 0);
+    x.fillStyle = '#ff3b30'; const lTxt = '输 ' + (d.losses || 0);
+    x.fillText(lTxt, W - 92, top + 58);
+    const lw = x.measureText(lTxt).width;
+    x.fillStyle = '#141c28'; x.fillText(' · ', W - 92 - lw, top + 58);
+    const dw = x.measureText(' · ').width;
+    x.fillStyle = '#1db954'; x.fillText(wTxt, W - 92 - lw - dw, top + 58);
+    x.font = '700 27px sans-serif'; x.fillStyle = 'rgba(20,28,40,.62)';
+    x.fillText('胜率 ' + rate, W - 92, top + 100);
+    x.textAlign = 'left';
+  });
+  x.font = '600 26px sans-serif'; x.fillStyle = 'rgba(20,28,40,.5)';
+  x.fillText('这个 APP 由 Muse AI 和 ZJH 开发', 70, H - 42);
+  const a = document.createElement('a');
+  a.download = '单词对决战绩.png';
+  a.href = c.toDataURL('image/png');
+  a.click();
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>单词对决 · 双人联机背单词</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#141c28; --sub:rgba(20,28,40,.58); --blue:#0a84ff; --green:#1db954; --red:#ff3b30; --amber:#ff9500;
+  --glass:rgba(255,255,255,.42); --glass2:rgba(255,255,255,.58);
+  --stroke:rgba(255,255,255,.72); --shadow:0 18px 44px rgba(70,100,140,.18),inset 0 1px 0 rgba(255,255,255,.85);
+}
+html,body{height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-family:-apple-system,"SF Pro Display","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);touch-action:manipulation}
+body{background:linear-gradient(155deg,#cfe2f2 0%,#e8eef4 38%,#f4ece1 72%,#e9e2ef 100%)}
+@keyframes bgmove{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
+.blob{position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:0}
+.b1{width:340px;height:340px;background:rgba(120,180,240,.55);top:-110px;left:-80px}
+.b2{width:300px;height:300px;background:rgba(255,205,160,.55);bottom:-90px;right:-70px}
+.b3{width:210px;height:210px;background:rgba(190,170,240,.4);top:44%;left:64%}
+@keyframes float1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,40px) scale(1.1)}}
+#letters{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#letters span{position:absolute;font-weight:800;color:rgba(40,70,110,.06)}
+@keyframes rise{from{transform:translateY(110vh) rotate(0)}to{transform:translateY(-14vh) rotate(280deg)}}
+.screen{position:fixed;left:0;right:0;top:0;height:var(--vvh,100dvh);overflow-x:hidden;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:safe center;padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
+.screen.on{display:flex;animation:screenIn .45s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes screenIn{from{opacity:0;transform:translateY(24px) scale(.985)}to{opacity:1;transform:none}}
+.wrap{width:min(440px,100%);max-width:100%;min-width:0;display:flex;flex-direction:column;gap:12px}
+.glass{background:var(--glass);border:1px solid var(--stroke);border-radius:26px;padding:17px;backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--shadow)}
+.label{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:9px;letter-spacing:.5px}
+/* 首页 */
+.logo{text-align:center;margin-top:2px}
+.logo h1{font-size:clamp(36px,11vw,46px);letter-spacing:5px;font-weight:900;color:var(--ink);white-space:nowrap}
+.logo h1 i{font-style:normal;display:inline-block;animation:bounceL 1.9s ease-in-out infinite}
+.logo h1 i:nth-child(2){animation-delay:.14s}.logo h1 i:nth-child(3){animation-delay:.28s}.logo h1 i:nth-child(4){animation-delay:.42s}
+@keyframes bounceL{0%,100%{transform:translateY(0)}30%{transform:translateY(-10px)}55%{transform:translateY(2px)}}
+.logo p{color:var(--sub);font-size:14px;margin-top:7px;letter-spacing:1px}
+#nick{width:100%;padding:15px 17px;font-size:17px;border-radius:17px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.55);color:var(--ink);outline:none;box-shadow:inset 0 1px 4px rgba(70,100,140,.12)}
+#nick:focus{border-color:var(--blue);background:rgba(255,255,255,.75)}
+#nick::placeholder{color:rgba(20,28,40,.38)}
+.modeRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.modeCard{border-radius:24px;padding:15px 16px;cursor:pointer;border:1.5px solid var(--stroke);background:var(--glass);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--shadow);transition:.22s;position:relative}
+.modeCard .ic{font-size:19px;margin-right:4px}
+.modeCard h3{font-size:16.5px;margin-bottom:5px;white-space:nowrap;padding-right:24px}
+.modeCard p{font-size:12.5px;line-height:1.55;color:var(--sub)}
+.modeCard.sel{border-color:rgba(10,132,255,.75);background:rgba(255,255,255,.68);transform:translateY(-3px);box-shadow:0 20px 40px rgba(10,132,255,.2),inset 0 1px 0 #fff}
+.modeCard.sel::after{content:"✓";position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.countRow{display:flex;gap:9px;align-items:center;padding:13px 16px}
+.countRow .label{margin:0}
+.chip{flex:1;padding:10px 4px;border-radius:999px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.45);color:var(--ink);font-size:15px;font-weight:800;cursor:pointer;transition:.18s;white-space:nowrap}
+.chip.sel{background:var(--ink);color:#fff;transform:scale(1.04);box-shadow:0 10px 22px rgba(20,28,40,.28)}
+.bigBtn{width:100%;padding:16px;border:none;border-radius:999px;font-size:18px;font-weight:800;cursor:pointer;transition:.16s;letter-spacing:.5px}
+.bigBtn:active{transform:scale(.97)}
+.btnMain{background:linear-gradient(180deg,#2b3648,#141c28);color:#fff;box-shadow:0 16px 34px rgba(20,28,40,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+.btnSub{background:var(--glass2);border:1px solid var(--stroke);color:var(--ink);backdrop-filter:blur(20px) saturate(1.7);-webkit-backdrop-filter:blur(20px) saturate(1.7);box-shadow:var(--shadow)}
+.joinRow{display:flex;gap:10px}
+#roomCodeInput{flex:1;min-width:0;padding:15px;font-size:19px;letter-spacing:6px;text-align:center;border-radius:999px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.55);color:var(--ink);outline:none;font-weight:900}
+#roomCodeInput:focus{border-color:var(--blue)}
+#roomCodeInput::placeholder{letter-spacing:2px;color:rgba(20,28,40,.38);font-weight:600}
+#joinBtn{width:122px;padding:15px;border:none;border-radius:999px;background:linear-gradient(180deg,#3da2ff,#0a84ff);color:#fff;font-size:16.5px;font-weight:800;cursor:pointer;box-shadow:0 14px 30px rgba(10,132,255,.35)}
+#homeErr{color:#d92d20;text-align:center;font-size:14px;min-height:19px;font-weight:700}
+/* 顶栏 */
+.topBar{display:flex;align-items:center;gap:12px;width:min(440px,100%)}
+.backBtn{width:42px;height:42px;flex:none;border-radius:50%;border:1px solid var(--stroke);background:var(--glass2);backdrop-filter:blur(18px);font-size:19px;cursor:pointer;color:var(--ink);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}
+.backBtn:active{transform:scale(.92)}
+.topTitle{font-weight:800;font-size:17px;flex:1;text-align:center;margin-right:42px}
+/* 大厅 */
+.codeBox{text-align:center}
+.codeBox .label{margin-bottom:2px}
+#roomCodeBig{font-size:56px;font-weight:900;letter-spacing:14px;margin-left:14px;color:var(--ink)}
+.codeBox p{color:var(--sub);font-size:13px}
+.vsRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:9px}
+.playerCard{padding:18px 14px;border-radius:26px;background:var(--glass);border:1.5px solid var(--stroke);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--shadow);transition:.3s}
+.playerCard.opp{text-align:right}
+.playerCard.ready{border-color:rgba(29,185,84,.7);background:rgba(255,255,255,.66)}
+.mono{cursor:pointer;width:58px;height:58px;border-radius:50%;background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(210,222,236,.9));border:1.5px solid rgba(255,255,255,.95);box-shadow:0 8px 20px rgba(70,100,140,.22),inset 0 1px 0 #fff;display:inline-flex;align-items:center;justify-content:center;font-size:25px;font-weight:900;color:#33506e;animation:avaBounce 1.7s ease-in-out infinite}
+.playerCard.opp .mono{animation-delay:.5s}
+@keyframes avaBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.playerCard .pname{font-weight:800;font-size:18px;margin-top:9px;word-break:break-all}
+.playerCard .pstate{font-size:13px;color:var(--sub);margin-top:4px}
+.playerCard.ready .pstate{color:var(--green);font-weight:800}
+.vsBadge{align-self:center;font-size:24px;font-weight:900;font-style:italic;color:var(--ink);opacity:.75;animation:vsPulse 1.3s ease-in-out infinite}
+@keyframes vsPulse{0%,100%{transform:scale(1) rotate(-5deg)}50%{transform:scale(1.2) rotate(5deg)}}
+/* 表情条 */
+.emoteBar{display:flex;align-items:center;gap:6px;justify-content:space-between;padding:9px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--shadow)}
+.emoteBar .tip{font-size:12.5px;color:var(--sub);font-weight:700;padding-left:6px;white-space:nowrap}
+.emoteBar button{font-size:23px;height:42px;flex:1;min-width:0;border-radius:50%;border:none;background:transparent;cursor:pointer;transition:.15s}
+.emoteBar button:active{transform:scale(1.35) rotate(-9deg)}
+#emoteFloat{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.floatEmote{position:absolute;font-size:48px;animation:floatUp 2.1s ease-out forwards;filter:drop-shadow(0 8px 16px rgba(70,100,140,.35))}
+.phraseBar{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:100%}
+.phraseBar button{padding:8px 13px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass2);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);box-shadow:var(--shadow);font-size:13.5px;font-weight:800;color:var(--ink);cursor:pointer;transition:.15s;white-space:nowrap;max-width:100%}
+.phraseBar button:active{transform:scale(.92)}
+.floatPhrase{font-size:30px;font-weight:900;color:var(--ink);background:rgba(255,255,255,.78);border:1px solid var(--stroke);border-radius:999px;padding:10px 24px;backdrop-filter:blur(16px);box-shadow:var(--shadow);white-space:nowrap}
+@keyframes floatUp{0%{transform:translateY(30px) scale(.5);opacity:0}18%{opacity:1;transform:translateY(0) scale(1.3)}100%{transform:translateY(-48vh) scale(1) rotate(14deg);opacity:0}}
+/* 答题 */
+#quiz{justify-content:flex-start}#quiz .wrap{gap:8px}
+#emoteRowQuiz{position:sticky;bottom:8px;z-index:6}
+#phraseRowQuiz{position:sticky;bottom:74px;z-index:6}
+#timerPill{flex:1;height:9px;border-radius:99px;background:rgba(20,28,40,.14);overflow:hidden;box-shadow:inset 0 1px 3px rgba(20,28,40,.15)}
+#timerBar{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#34c759,#ffcc00,#ff3b30);background-size:440px 100%;transition:width .1s linear}
+#qMeta{font-size:14px;font-weight:800;color:var(--sub);white-space:nowrap;min-width:64px;text-align:right}
+.scoreBar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.sbCard{border-radius:24px;padding:11px 13px;overflow:hidden;background:var(--glass);border:1.5px solid var(--stroke);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--shadow);transition:.3s}
+.sbCard.opp{text-align:right}
+.sbCard.me{border-color:rgba(10,132,255,.55)}
+.sbCard .mono{width:38px;height:38px;font-size:17px}
+.sbCard .who{font-size:15.5px;font-weight:800;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pillRow{display:flex;gap:5px;margin-top:6px;flex-wrap:nowrap}
+.sbCard.opp .pillRow{justify-content:flex-end}
+.scorePill{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);border-radius:999px;padding:3px 8px;font-weight:800;font-size:12.5px;box-shadow:inset 0 1px 0 #fff;white-space:nowrap}
+.scorePill .pts{display:inline-block}
+.scorePill .pts.pop{animation:ptsPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes ptsPop{40%{transform:scale(1.5);color:var(--amber)}}
+.progPill{color:var(--sub);font-weight:700}
+.sbCard .bar{height:5px;border-radius:99px;background:rgba(20,28,40,.12);margin-top:8px;overflow:hidden}
+.sbCard .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--blue);transition:width .55s cubic-bezier(.2,.9,.3,1)}
+.sbCard.opp .bar i{background:var(--amber)}
+#streak{text-align:center;font-size:14px;font-weight:900;color:var(--amber);min-height:18px}
+#qZone{text-align:center;padding:8px 2px 2px}
+#qZone.slideIn{animation:qIn .42s cubic-bezier(.2,.95,.3,1.12)}
+@keyframes qIn{from{opacity:0;transform:translateX(64px)}to{opacity:1;transform:none}}
+#qZone.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-11px)}45%{transform:translateX(10px)}70%{transform:translateX(-6px)}90%{transform:translateX(4px)}}
+.tags{display:flex;gap:7px;justify-content:center;margin-bottom:6px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:800;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.55);color:#33506e;border:1px solid rgba(255,255,255,.85)}
+#qPrompt{font-size:46px;font-weight:900;letter-spacing:.5px;line-height:1.15;white-space:nowrap;text-align:center}
+#qPrompt.zh{white-space:normal;letter-spacing:3px}
+#qPhonetic{color:var(--sub);font-size:15px;margin-top:4px;min-height:20px}
+#qHint{display:none}
+#options{display:flex;flex-direction:column;gap:10px}
+.opt{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px 52px;border-radius:999px;border:1.5px solid var(--stroke);background:var(--glass);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--shadow);color:var(--ink);font-size:17.5px;font-weight:650;cursor:pointer;transition:.18s;animation:optIn .4s both;word-break:break-word}
+.opt:nth-child(2){animation-delay:.06s}.opt:nth-child(3){animation-delay:.12s}.opt:nth-child(4){animation-delay:.18s}
+@keyframes optIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.opt .letter{position:absolute;left:13px;width:31px;height:31px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);font-weight:900;font-size:13.5px;color:#33506e}
+.opt:active{transform:scale(.975)}
+.opt.correct{background:rgba(52,199,89,.32);border-color:rgba(29,185,84,.8);animation:correctPop .5s cubic-bezier(.2,1.7,.4,1)}
+@keyframes correctPop{40%{transform:scale(1.04)}}
+.opt.wrong{background:rgba(255,59,48,.26);border-color:rgba(255,59,48,.75);animation:shake .45s}
+.opt.dim{opacity:.45}
+.opt:disabled{cursor:default}
+#spellRow{display:none;gap:10px;align-items:center;position:relative}
+#spellSlots{flex:1;min-width:0;display:flex;gap:6px;justify-content:center;padding:14px 8px;border-radius:24px;background:var(--glass);border:1.5px solid var(--stroke);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--shadow);cursor:text;min-height:72px;align-items:flex-end}
+.slot{flex:0 1 38px;min-width:0;text-align:center;font-size:30px;font-weight:900;line-height:1.15;color:var(--ink);border-bottom:4px solid var(--amber);border-radius:2px;padding-bottom:3px;height:42px}
+.slot.given{color:var(--amber)}
+.slot.cur{border-bottom-color:var(--blue);animation:slotBlink .9s ease-in-out infinite}
+@keyframes slotBlink{50%{border-bottom-color:rgba(10,132,255,.25)}}
+#spellSlots.good .slot{border-bottom-color:var(--green);color:var(--green)}
+#spellSlots.bad .slot{border-bottom-color:var(--red)}
+#spellInput{position:absolute;left:0;top:0;width:60%;height:100%;opacity:0;font-size:16px;border:none;outline:none;background:transparent;color:transparent;caret-color:transparent}
+#spellTip{display:none;text-align:center;color:var(--sub);font-size:12.5px;margin-top:-4px}
+body.kb #quiz .scoreBar,body.kb #streak{display:none!important}
+body.kb #quiz .topBar{margin-bottom:-4px}
+body.kb #qZone{padding-top:2px}
+body.kb #qPrompt.zh{font-size:38px!important}
+body.kb #spellRow{position:sticky;bottom:6px;z-index:5}
+body.kb #emoteRowQuiz,body.kb #phraseRowQuiz,body.kb #oppNote,body.kb #feedback{display:none!important}
+#spellBtn{width:132px;flex:none;align-self:stretch;min-height:72px;border:none;border-radius:24px;background:linear-gradient(180deg,#2b3648,#141c28);color:#fff;font-size:20px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 14px 30px rgba(20,28,40,.32)}
+#feedback{min-height:24px;text-align:center;font-size:17px;font-weight:900}
+#feedback.good{color:var(--green)}#feedback.bad{color:var(--red)}
+#oppNote{text-align:center;color:var(--sub);font-size:13px;min-height:17px}
+/* 结算 */
+.trophy{text-align:center;padding-top:6px}
+.trophy .cup{font-size:84px;display:inline-block;animation:cupIn .8s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cupIn{from{transform:scale(0) rotate(-24deg)}to{transform:scale(1) rotate(0)}}
+.trophy h2{font-size:31px;margin-top:4px}
+.trophy p{color:var(--sub);margin-top:5px;font-size:14.5px}
+.statRow{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid rgba(20,28,40,.08)}
+.statRow:last-child{border-bottom:none}
+.statRow .v{font-size:20px;font-weight:900;text-align:center}
+.statRow .v.win{color:var(--amber)}
+.statRow .k{color:var(--sub);font-size:13.5px;text-align:center;min-width:76px}
+#reviewList{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;padding-right:2px}
+.reviewItem{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);border-radius:17px;padding:10px 14px;animation:optIn .4s both}
+.reviewItem .mark{font-size:18px}
+.reviewItem .w{font-weight:900;font-size:16.5px}
+.reviewItem .m{color:var(--sub);font-size:13.5px}
+.reviewItem .who{margin-left:auto;font-size:12px;color:var(--sub);text-align:right;white-space:nowrap}
+/* 覆盖层 */
+.overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(232,238,244,.55);backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);text-align:center;padding:22px}
+.overlay.on{display:flex}
+#countNum{font-size:130px;font-weight:900;color:var(--ink)}
+#countNum.zoom{animation:zoomNum .85s cubic-bezier(.2,1.4,.4,1)}
+#welcomeOverlay{background:rgba(20,28,40,.34)}
+#welcomeCard{width:min(380px,92vw);background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);border-radius:34px;padding:28px 24px 22px;backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);box-shadow:0 30px 70px rgba(20,28,40,.35),inset 0 1px 0 #fff;text-align:center;animation:cupIn .55s cubic-bezier(.2,1.5,.4,1)}
+#welcomeCard .wIcon{width:64px;height:64px;margin:0 auto 10px;border-radius:20px;background:#121824;color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 30px rgba(18,24,36,.4)}
+#welcomeCard h2{font-size:24px;letter-spacing:3px;margin-bottom:16px}
+.wLine{display:flex;gap:11px;text-align:left;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85);border-radius:19px;padding:13px 15px;margin-bottom:11px}
+.wLine .wNum{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.wLine p{font-size:15px;line-height:1.65;font-weight:600}
+#welcomeBar{height:6px;border-radius:99px;background:rgba(20,28,40,.12);overflow:hidden;margin:16px 2px 14px}
+#welcomeBarFill{display:block;height:100%;width:0;background:var(--ink);border-radius:99px;transition:width .1s linear}
+#welcomeBtn{width:100%;padding:15px;border:none;border-radius:999px;font-size:17px;font-weight:800;background:rgba(20,28,40,.25);color:#fff;cursor:default;transition:.25s}
+#welcomeBtn.ready{background:linear-gradient(180deg,#2b3648,#141c28);cursor:pointer;box-shadow:0 14px 30px rgba(20,28,40,.35)}
+#welcomeBtn.ready:active{transform:scale(.97)}
+#historyOverlay{background:rgba(20,28,40,.34)}
+#historyCard{width:min(340px,92vw);background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.9);border-radius:34px;padding:26px 24px 22px;backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);box-shadow:0 30px 70px rgba(20,28,40,.35),inset 0 1px 0 #fff;text-align:center;animation:cupIn .5s cubic-bezier(.2,1.5,.4,1)}
+#historyCard .wIcon{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(160deg,#fff,#d2deec);border:1.5px solid #fff;color:#33506e;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 26px rgba(70,100,140,.3)}
+#historyCard h2{font-size:23px;margin-bottom:12px}
+#historyVs{font-size:19px;font-weight:900;line-height:1.6}
+#historyVs .w{color:var(--green)}#historyVs .l{color:var(--red)}
+#historyTotal{color:var(--sub);font-size:14px;margin:10px 0 18px;line-height:1.6}
+#historyClose{width:100%;padding:14px;border:none;border-radius:999px;font-size:16.5px;font-weight:800;background:linear-gradient(180deg,#2b3648,#141c28);color:#fff;cursor:pointer}
+#rainBox{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden;display:none}
+#rainBox.on{display:block}
+.rainWord{position:absolute;top:-60px;font-weight:900;color:var(--ink);text-shadow:0 2px 0 #fff,0 6px 18px rgba(255,255,255,.8);animation:rainFall 2s linear forwards;white-space:nowrap}
+@keyframes rainFall{to{transform:translateY(118vh) rotate(10deg)}}
+#streakBanner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6);z-index:71;background:rgba(20,28,40,.92);color:#fff;font-size:26px;font-weight:900;padding:20px 30px;border-radius:26px;text-align:center;opacity:0;pointer-events:none;transition:.3s cubic-bezier(.2,1.6,.4,1);max-width:88vw;box-shadow:0 24px 60px rgba(20,28,40,.5)}
+#streakBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@keyframes zoomNum{from{transform:scale(2.3);opacity:0}45%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.92}}
+#toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translate(-50%,90px);z-index:60;background:rgba(20,28,40,.92);color:#fff;padding:13px 22px;border-radius:999px;font-weight:800;font-size:15px;transition:.35s cubic-bezier(.2,1.2,.4,1);max-width:88vw;text-align:center;box-shadow:0 16px 38px rgba(20,28,40,.35)}
+#toast.on{transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:45;overflow:hidden}
+.conf{position:absolute;top:-16px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+@media (max-height:640px){.logo h1{font-size:42px}.trophy .cup{font-size:60px}.opt{padding:15px 48px}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<div id="letters"></div>
+
+<!-- 首页 -->
+<section class="screen on" id="home">
+  <div class="wrap">
+    <div class="logo">
+      <h1><i>单</i><i>词</i><i>对</i><i>决</i></h1>
+      <p>高中 + 四级高频词 · 双人联机 PK · 共 1800 词</p>
+    </div>
+    <div class="glass">
+      <div class="label">你的昵称</div>
+      <input id="nick" maxlength="10" placeholder="比如：小星星">
+    </div>
+    <div class="modeRow">
+      <div class="modeCard sel" id="modeSolo">
+        <h3><span class="ic">🧠</span>独立答题</h3>
+        <p>同题不同序，各答各的，比总分和用时</p>
+      </div>
+      <div class="modeCard" id="modeRace">
+        <h3><span class="ic">⚡</span>抢答对决</h3>
+        <p>同题抢答，先答对得分，答错锁定</p>
+      </div>
+    </div>
+    <div class="glass countRow">
+      <span class="label">题数</span>
+      <button class="chip sel" data-count="10">10 题</button>
+      <button class="chip" data-count="15">15 题</button>
+      <button class="chip" data-count="20">20 题</button>
+    </div>
+    <button class="bigBtn btnMain" id="createBtn">创建房间</button>
+    <div class="joinRow">
+      <input id="roomCodeInput" maxlength="4" inputmode="numeric" placeholder="房间号">
+      <button id="joinBtn">加入房间</button>
+    </div>
+    <button class="bigBtn btnSub" id="botBtn">🤖 练习模式（和机器人打）</button>
+    <div id="homeErr"></div>
+  </div>
+</section>
+
+<!-- 大厅 -->
+<section class="screen" id="lobby">
+  <div class="wrap">
+    <div class="topBar">
+      <button class="backBtn" id="lobbyBack">←</button>
+      <div class="topTitle">对局大厅</div>
+    </div>
+    <div class="glass codeBox">
+      <div class="label">房间号（把这个号码告诉朋友）</div>
+      <div id="roomCodeBig">----</div>
+      <p id="lobbyMode">独立答题 · 10 题</p>
+    </div>
+    <div class="vsRow">
+      <div class="playerCard" id="cardMe">
+        <span class="mono" id="monoMe">我</span>
+        <div class="pname" id="nameMe">我</div>
+        <div class="pstate" id="stateMe">未准备</div>
+      </div>
+      <div class="vsBadge">VS</div>
+      <div class="playerCard opp" id="cardOpp">
+        <span class="mono" id="monoOpp">?</span>
+        <div class="pname" id="nameOpp">等待对手…</div>
+        <div class="pstate" id="stateOpp">把房间号发给朋友</div>
+      </div>
+    </div>
+    <button class="bigBtn btnMain" id="readyBtn">我准备好了</button>
+    <div class="emoteBar" id="emoteRow"><span class="tip">发个表情</span></div>
+    <div class="phraseBar" id="phraseRow"></div>
+    <button class="bigBtn btnSub" id="leaveLobbyBtn">离开房间</button>
+  </div>
+</section>
+
+<!-- 答题 -->
+<section class="screen" id="quiz">
+  <div class="wrap">
+    <div class="topBar" style="width:100%">
+      <button class="backBtn" id="quizBack">←</button>
+      <div id="timerPill"><div id="timerBar"></div></div>
+      <div id="qMeta">第 1/10 题</div>
+    </div>
+    <div class="scoreBar">
+      <div class="sbCard me">
+        <span class="mono" id="sbMonoMe">我</span>
+        <div class="who" id="sbMeWho">我</div>
+        <div class="pillRow">
+          <span class="scorePill">🔥 <span class="pts" id="sbMePts">0</span></span>
+          <span class="scorePill progPill" id="sbMeProg">0/10</span>
+        </div>
+        <div class="bar"><i id="sbMeBar"></i></div>
+      </div>
+      <div class="sbCard opp">
+        <span class="mono" id="sbMonoOpp">?</span>
+        <div class="who" id="sbOppWho">对手</div>
+        <div class="pillRow">
+          <span class="scorePill progPill" id="sbOppProg">0/10</span>
+          <span class="scorePill">🔥 <span class="pts" id="sbOppPts">0</span></span>
+        </div>
+        <div class="bar"><i id="sbOppBar"></i></div>
+      </div>
+    </div>
+    <div id="streak"></div>
+    <div id="qZone">
+      <div class="tags"><span class="tag" id="qTypeTag">英译汉</span><span class="tag" id="qLvTag">高中</span></div>
+      <div id="qPrompt">word</div>
+      <div id="qPhonetic"></div>
+      <div id="qHint"></div>
+    </div>
+    <div id="options"></div>
+    <div id="spellRow">
+      <div id="spellSlots" title="点这里输入"></div>
+      <input id="spellInput" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <button id="spellBtn">提交</button>
+    </div>
+    <div id="spellTip">点橙色横线处输入字母，填完点「提交」</div>
+    <div id="feedback"></div>
+    <div id="oppNote"></div>
+    <div class="emoteBar" id="emoteRowQuiz"><span class="tip">发给对手</span></div>
+    <div class="phraseBar" id="phraseRowQuiz"></div>
+  </div>
+</section>
+
+<!-- 结算 -->
+<section class="screen" id="result">
+  <div class="wrap">
+    <div class="trophy">
+      <span class="cup" id="cupEmoji">🏆</span>
+      <h2 id="resultTitle">你赢了！</h2>
+      <p id="resultSub"></p>
+    </div>
+    <div class="glass" id="statBox"></div>
+    <div class="glass">
+      <div class="label">📖 本局单词回顾（错的重点看）</div>
+      <div id="reviewList"></div>
+    </div>
+    <button class="bigBtn btnMain" id="rematchBtn">再来一局</button>
+    <button class="bigBtn btnSub" id="homeBtn">返回首页</button>
+  </div>
+</section>
+
+<div class="overlay" id="countOverlay"><div id="countNum">3</div></div>
+<div class="overlay on" id="welcomeOverlay">
+  <div id="welcomeCard">
+    <div class="wIcon">词</div>
+    <h2>单词对决</h2>
+    <div class="wLine"><span class="wNum">1</span><p>这个 APP 由 Muse AI 和 ZJH 开发（你的一辈子😂）</p></div>
+    <div class="wLine"><span class="wNum">2</span><p>如果真人对战时填写单词用了输入法里自动拼写单词的功能，则扫码</p></div>
+    <div id="welcomeBar"><i id="welcomeBarFill"></i></div>
+    <button id="welcomeBtn" disabled>请阅读（5）</button>
+  </div>
+</div>
+<div id="emoteFloat"></div>
+<div id="rainBox"></div><div id="streakBanner"></div>
+<div class="overlay" id="historyOverlay">
+  <div id="historyCard">
+    <div class="wIcon" id="historyMono">?</div>
+    <h2 id="historyName">对手</h2>
+    <div id="historyVs"></div>
+    <div id="historyTotal"></div>
+    <button id="historyClose">知道了</button>
+  </div>
+</div>
+<div id="confetti"></div>
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

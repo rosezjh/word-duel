@@ -1,0 +1,7 @@
+node_modules/
+build/
+*.keystore
+*.apk
+*.idsig
+data/
+devices.json

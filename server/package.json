@@ -1,0 +1,1 @@
+{"name": "word-duel", "version": "1.0.0", "description": "单词对决 - 双人联机背单词服务器", "main": "server.js", "scripts": {"start": "node server.js"}, "dependencies": {"ws": "^8.18.0"}}
