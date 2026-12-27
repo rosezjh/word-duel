@@ -4,9 +4,11 @@
 
 背单词一个人背太无聊，那就拉上朋友对决：两个人进同一个房间，比谁答得又快又准，输的人就……拉完了。
 
+**安装包只有 16.5 KB**，小到离谱，下载一秒钟，装上不占地方。
+
 ## 下载安装
 
-到 [Releases](https://github.com/rosezjh/word-duel/releases) 下载最新版安卓安装包，装上就能玩，不用自己部署服务器。
+到 [Releases](https://github.com/rosezjh/word-duel/releases) 下载最新版安卓安装包（只有 16.5 KB），装上就能玩，不用自己部署服务器。
 
 ## 意见反馈
 
@@ -82,3 +84,6 @@ docker run -d -p 3002:3002 -e ADMIN_PASS=你的后台密码 word-duel
 
 本项目代码以 [MIT License](LICENSE) 开源。词库数据来自 ECDICT，其许可证见 `server/ECDICT-LICENSE.txt`。
 
+---
+
+这是一个高中生做的 App，有很多不足的地方，希望大家不要喷，有建议欢迎提，我会慢慢改。
