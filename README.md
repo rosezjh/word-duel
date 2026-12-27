@@ -49,6 +49,7 @@
 - **服务器**：Node.js + WebSocket（`ws`），一个文件搞定房间、题目、计分和结算，用 Docker 部署在一台云服务器上。
 - **安卓 App**：原生 WebView 壳（竖屏全屏），界面是 iOS 磨砂玻璃风格的网页，改界面不用重新装 App。
 - **词库**：从开源词典 [ECDICT](https://github.com/skywind3000/ECDICT) 按高中 / 四级标签和词频筛选清洗出的 1800 词，生成脚本在 `tools/build_wordbank.py`。
+- **意见反馈**：`/feedback` 页面任何人都能提改进建议，开发者在 `/admin/feedback` 用后台密码查看。
 - **后台**：`/admin` 有一个简单的统计页，能看每台设备的打开时间、型号、地区和胜负场次，战绩可以导出成图片。后台密码用环境变量 `ADMIN_PASS` 设置。
 
 ## 自己部署

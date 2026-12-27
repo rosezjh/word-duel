@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>单词对决 · 意见反馈</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#17202e;min-height:100vh;
+background:linear-gradient(165deg,#cfe2f2 0%,#e6eef7 45%,#f3ead9 100%);padding:28px 18px 40px}
+.blob{position:fixed;border-radius:50%;filter:blur(50px);opacity:.55;pointer-events:none}
+.b1{width:300px;height:300px;background:#a8cdf0;top:-90px;left:-80px}
+.b2{width:260px;height:260px;background:#ffd9a8;bottom:-70px;right:-60px}
+.wrap{position:relative;max-width:520px;margin:0 auto}
+h1{font-size:30px;letter-spacing:2px;text-align:center}
+.sub{text-align:center;color:#5b6a7d;font-size:14px;margin:8px 0 22px;line-height:1.6}
+.card{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85);border-radius:26px;
+padding:22px;backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
+box-shadow:0 18px 44px rgba(50,80,120,.16)}
+label{display:block;font-size:13px;font-weight:800;color:#5b6a7d;margin:16px 2px 8px}
+label:first-child{margin-top:0}
+input,textarea{width:100%;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.75);
+border-radius:16px;padding:14px 16px;font-size:16px;font-family:inherit;color:#17202e;outline:none}
+textarea{min-height:150px;resize:vertical;line-height:1.6}
+input:focus,textarea:focus{border-color:#0a84ff}
+.types{display:flex;gap:8px;flex-wrap:wrap}
+.types button{padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.9);
+background:rgba(255,255,255,.6);font-size:14px;font-weight:800;color:#3d4c60;cursor:pointer;font-family:inherit}
+.types button.on{background:#17202e;color:#fff;border-color:#17202e}
+#submitBtn{width:100%;margin-top:22px;padding:16px;border:none;border-radius:999px;font-size:17px;font-weight:900;
+background:linear-gradient(180deg,#2b3648,#141c28);color:#fff;cursor:pointer;font-family:inherit;
+box-shadow:0 14px 30px rgba(20,28,40,.3)}
+#submitBtn:active{transform:scale(.98)}
+#submitBtn:disabled{opacity:.5}
+#msg{text-align:center;margin-top:14px;font-size:14px;font-weight:700;min-height:20px}
+.ok{color:#1a9e4b}.err{color:#d92d20}
+.foot{text-align:center;color:#8494a8;font-size:12.5px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="wrap">
+  <h1>意见反馈</h1>
+  <p class="sub">《单词对决》哪里不好用、想要什么新功能，<br>都可以在这里告诉开发者。</p>
+  <div class="card">
+    <label>类型</label>
+    <div class="types" id="types">
+      <button class="on">改进建议</button>
+      <button>发现 Bug</button>
+      <button>想要新功能</button>
+      <button>其他</button>
+    </div>
+    <label>你的昵称（可以不填）</label>
+    <input id="name" maxlength="20" placeholder="匿名">
+    <label>想说的话</label>
+    <textarea id="text" maxlength="1000" placeholder="比如：抢答模式时间太短了，能不能调长一点……"></textarea>
+    <button id="submitBtn">提交反馈</button>
+    <div id="msg"></div>
+  </div>
+  <p class="foot">这个 APP 由一名高中生和 Muse AI 一起开发</p>
+</div>
+<script>
+var type = '改进建议';
+document.querySelectorAll('#types button').forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll('#types button').forEach(function (x) { x.classList.remove('on'); });
+    b.classList.add('on'); type = b.textContent;
+  };
+});
+document.getElementById('submitBtn').onclick = function () {
+  var btn = this, msg = document.getElementById('msg');
+  var text = document.getElementById('text').value.trim();
+  if (!text) { msg.className = 'err'; msg.textContent = '先写点内容再提交吧'; return; }
+  btn.disabled = true; btn.textContent = '提交中…';
+  fetch('/api/feedback', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: type, name: document.getElementById('name').value.trim(), text: text })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.ok) {
+      msg.className = 'ok'; msg.textContent = '✅ 提交成功，谢谢你的建议！';
+      document.getElementById('text').value = '';
+    } else { msg.className = 'err'; msg.textContent = j.error || '提交失败，再试一次'; }
+  }).catch(function () { msg.className = 'err'; msg.textContent = '网络不好，提交失败，再试一次'; })
+  .finally(function () { btn.disabled = false; btn.textContent = '提交反馈'; });
+};
+</script>
+</body>
+</html>

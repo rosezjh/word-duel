@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>单词对决 · 反馈管理</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#17202e;min-height:100vh;
+background:linear-gradient(165deg,#cfe2f2 0%,#e6eef7 45%,#f3ead9 100%);padding:26px 16px 44px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:26px;letter-spacing:2px;text-align:center}
+.sub{text-align:center;color:#5b6a7d;font-size:13.5px;margin:8px 0 20px}
+.card{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85);border-radius:24px;
+padding:18px 20px;backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
+box-shadow:0 16px 40px rgba(50,80,120,.15);margin-bottom:14px}
+#loginCard{text-align:center}
+input{width:100%;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.8);
+border-radius:16px;padding:14px 16px;font-size:16px;font-family:inherit;outline:none;text-align:center}
+.bigBtn{width:100%;margin-top:14px;padding:15px;border:none;border-radius:999px;font-size:16px;font-weight:900;
+background:linear-gradient(180deg,#2b3648,#141c28);color:#fff;cursor:pointer;font-family:inherit}
+#msg{text-align:center;margin-top:12px;font-size:14px;font-weight:700;color:#d92d20;min-height:19px}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.tag{font-size:12px;font-weight:900;padding:4px 11px;border-radius:999px;background:#17202e;color:#fff}
+.tag.bug{background:#d92d20}.tag.feat{background:#0a84ff}.tag.other{background:#8494a8}
+.who{font-weight:900;font-size:15px}
+.when{color:#8494a8;font-size:12.5px;margin-left:auto}
+.text{font-size:15.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.del{margin-top:12px;padding:7px 16px;border-radius:999px;border:1px solid rgba(217,45,32,.4);
+background:rgba(255,255,255,.6);color:#d92d20;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit}
+.empty{text-align:center;color:#8494a8;padding:34px 0;font-size:15px}
+#count{text-align:center;font-weight:900;margin-bottom:14px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>反馈管理</h1>
+  <p class="sub">大家对《单词对决》提的建议都在这里</p>
+  <div class="card" id="loginCard">
+    <input id="pass" type="password" placeholder="输入后台密码">
+    <button class="bigBtn" id="loginBtn">查看反馈</button>
+    <div id="msg"></div>
+  </div>
+  <div id="count"></div>
+  <div id="list"></div>
+</div>
+<script>
+var pass = sessionStorage.getItem('wd_admin_pass') || '';
+function fmt(t) {
+  var d = new Date(t), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function load() {
+  fetch('/api/admin/feedback?pass=' + encodeURIComponent(pass)).then(function (r) {
+    if (r.status === 401) throw new Error('密码不对');
+    return r.json();
+  }).then(function (j) {
+    sessionStorage.setItem('wd_admin_pass', pass);
+    document.getElementById('loginCard').style.display = 'none';
+    var count = document.getElementById('count');
+    count.style.display = 'block';
+    count.textContent = '共 ' + j.feedback.length + ' 条反馈';
+    var list = document.getElementById('list');
+    if (!j.feedback.length) { list.innerHTML = '<div class="card empty">还没有人提建议，等等看 👀</div>'; return; }
+    list.innerHTML = j.feedback.map(function (f) {
+      var cls = f.type === '发现 Bug' ? 'bug' : f.type === '想要新功能' ? 'feat' : f.type === '其他' ? 'other' : '';
+      return '<div class="card"><div class="meta"><span class="tag ' + cls + '">' + esc(f.type) + '</span>' +
+        '<span class="who">' + esc(f.name) + '</span><span class="when">' + fmt(f.time) + ' · ' + esc(f.region || '') + '</span></div>' +
+        '<div class="text">' + esc(f.text) + '</div>' +
+        '<button class="del" data-id="' + f.id + '">删除这条</button></div>';
+    }).join('');
+    list.querySelectorAll('.del').forEach(function (b) {
+      b.onclick = function () {
+        if (!confirm('确定删除这条反馈吗？')) return;
+        fetch('/api/admin/feedback/delete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pass: pass, id: b.dataset.id })
+        }).then(load);
+      };
+    });
+  }).catch(function (e) { document.getElementById('msg').textContent = e.message || '加载失败'; });
+}
+document.getElementById('loginBtn').onclick = function () {
+  pass = document.getElementById('pass').value.trim();
+  if (pass) load();
+};
+if (pass) load();
+</script>
+</body>
+</html>

@@ -57,6 +57,13 @@ function touchDevice(id, info, ip) {
   saveDevices();
 }
 
+// ---------- 意见反馈 ----------
+let feedback = [];
+try { feedback = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'feedback.json'), 'utf8')); } catch (e) { feedback = []; }
+function saveFeedback() {
+  try { fs.writeFileSync(path.join(DATA_DIR, 'feedback.json'), JSON.stringify(feedback, null, 1)); } catch (e) {}
+}
+
 const server = http.createServer((req, res) => {
   let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   const clientIp = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
@@ -76,7 +83,54 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     return res.end(JSON.stringify({ devices: list, now: Date.now() }));
   }
+  if (urlPath === '/api/feedback' && req.method === 'POST') {
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 8192) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const j = JSON.parse(body);
+        const text = String(j.text || '').trim().slice(0, 1000);
+        if (!text) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"error":"内容不能为空"}'); }
+        const item = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name: String(j.name || '').trim().slice(0, 20) || '匿名',
+          type: ['改进建议', '发现 Bug', '想要新功能', '其他'].includes(j.type) ? j.type : '改进建议',
+          text, time: Date.now(), region: '查询中…',
+        };
+        feedback.unshift(item);
+        if (feedback.length > 500) feedback = feedback.slice(0, 500);
+        saveFeedback();
+        lookupRegion(clientIp, region => { item.region = region; saveFeedback(); });
+        res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"error":"提交失败"}');
+      }
+    });
+    return;
+  }
+  if (urlPath === '/api/admin/feedback') {
+    const q = new URLSearchParams((req.url || '').split('?')[1] || '');
+    if (q.get('pass') !== ADMIN_PASS) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"error":"密码不对"}'); }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({ feedback, now: Date.now() }));
+  }
+  if (urlPath === '/api/admin/feedback/delete' && req.method === 'POST') {
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const j = JSON.parse(body);
+        if (j.pass !== ADMIN_PASS) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"error":"密码不对"}'); }
+        feedback = feedback.filter(f => f.id !== j.id);
+        saveFeedback();
+        res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
+      } catch (e) { res.writeHead(400); return res.end('{}'); }
+    });
+    return;
+  }
   if (urlPath === '/admin') urlPath = '/admin.html';
+  if (urlPath === '/feedback') urlPath = '/feedback.html';
+  if (urlPath === '/admin/feedback') urlPath = '/feedback-admin.html';
   if (urlPath === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, rooms: rooms.size, words: WORDS.length }));
