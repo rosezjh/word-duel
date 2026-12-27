@@ -66,29 +66,6 @@ function textRain(word, banner) {
   const b = $('streakBanner'); b.textContent = banner; b.classList.add('on');
   setTimeout(() => { box.classList.remove('on'); box.innerHTML = ''; b.classList.remove('on'); }, 2100);
 }
-// 欢迎卡片：停留 5 秒倒计时，之后点确定关闭；连点卡片 5 下可快速关闭
-(function welcome() {
-  const overlay = $('welcomeOverlay'), card = $('welcomeCard'), btn = $('welcomeBtn'), fill = $('welcomeBarFill');
-  let left = 5, taps = 0, lastTap = 0;
-  const close = () => overlay.classList.remove('on');
-  const iv = setInterval(() => {
-    left -= 0.1;
-    fill.style.width = Math.min(100, (5 - left) / 5 * 100) + '%';
-    if (left <= 0) {
-      clearInterval(iv);
-      btn.disabled = false; btn.textContent = '确定'; btn.classList.add('ready');
-    } else {
-      btn.textContent = '请阅读（' + Math.ceil(left) + '）';
-    }
-  }, 100);
-  btn.onclick = () => { if (!btn.disabled) close(); };
-  card.addEventListener('click', () => {
-    const now = Date.now();
-    taps = now - lastTap < 600 ? taps + 1 : 1;
-    lastTap = now;
-    if (taps >= 5) { clearInterval(iv); close(); }
-  });
-})();
 // 键盘适配：界面高度跟随可视区域，拼写格子始终可见
 function syncViewport() {
   const vv = window.visualViewport;
