@@ -86,3 +86,8 @@ docker run -d -p 3002:3002 -e ADMIN_PASS=你的后台密码 word-duel
 ---
 
 这是一个高中生做的 App，有很多不足的地方，希望大家不要喷，有建议欢迎提，我会慢慢改。
+---
+## 接单定制
+想定制小网站 / 小 App / 朗读视频？学生党价格 19.9 元起，先看样品：https://rosezjh.github.io/zjh-custom-studio/
+
+
